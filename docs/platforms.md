@@ -1,6 +1,6 @@
 # Windows 与 Android 构建
 
-两个版本共用已固定版本和校验值的 GameSub 源码、ViceSub 电台切换策略，以及按需下载的电台和播客资源。Android 支持本机麦克风。Windows 支持麦克风、WASAPI 扬声器回环与回放 16-bit PCM WAV。歌曲、NPC、警频和局域网副屏目前由 macOS 版提供。
+两个版本共用已固定版本和校验值的 GameSub 源码以及 ViceSub 电台切换策略。Android 支持分别下载和同时启用电台与播客、歌曲与歌词、路人对白。Windows 支持麦克风、WASAPI 扬声器回环与回放 16-bit PCM WAV，用于识别电台与播客。警频和局域网副屏目前由 macOS 版提供。
 
 ## Windows x64
 
@@ -22,7 +22,9 @@ python3.12 apps/windows/build.py
 gradle -p apps/android :app:assembleDebug
 ```
 
-APK 位于 `apps/android/app/build/outputs/apk/debug/app-debug.apk`。这是本地调试签名。正式分发时使用团队的 release 签名。包包含 Android 7.0 及以上使用的 `arm64-v8a` 和 `x86_64` 两个 ABI。请在真机上验证下载与校验、麦克风授权、监听、转屏和返回前台。
+APK 位于 `apps/android/app/build/outputs/apk/debug/app-debug.apk`。这是本地调试签名。正式分发时使用团队的 release 签名。包包含 Android 7.0 及以上使用的 `arm64-v8a` 和 `x86_64` 两个 ABI。请在真机上验证资源单独下载、旧资源升级后保留、多库同时识别、麦克风授权、转屏、返回前台和关于页的外部链接。
+
+首次启用电台识别时，Android 会从本机数据库准备约 49 MB 的查询索引。后续会复用索引，空间不足时直接查询原数据库。
 
 当前 NumPy 和 SciPy 的 Android wheels 含有 4 KiB 对齐的共享库，调试包优先在 4 KiB 页设备上测试。发布前需换用 16 KiB 对齐的构建，并在对应页大小的设备上验证。[Android 16 KiB 页面支持](https://developer.android.com/guide/practices/page-sizes)
 

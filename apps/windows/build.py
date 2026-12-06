@@ -39,6 +39,7 @@ def build(args):
         work = Path(temporary)
         app = work / "ViceSub"
         app.mkdir()
+        shutil.copyfile(ROOT / "LICENSE", app / "LICENSE.txt")
         with tarfile.open(archive_file(args.runtime, work)) as archive:
             archive.extractall(app, filter="data")
         runtime = app / "Runtime"

@@ -23,7 +23,10 @@ cp "$project/core/server/companion.py" "$resources/Web/"
 cp -R "$project/apps/web/." "$resources/Web/"
 cp -R "$upstream/scripts/gamesub/python/gamesub" "$resources/Worker/gamesub"
 cp "$upstream/LICENSE" "$resources/Worker/GameSub-GPL-3.0.txt"
-patch -s -d "$resources/Worker" -p1 < "$project/core/recognition/gamesub-patches/recent-broadcast.patch"
+cp "$project/LICENSE" "$resources/ViceSub-GPL-3.0.txt"
+for worker_patch in "$project/core/recognition/gamesub-patches/"*.patch; do
+  patch -s -d "$resources/Worker" -p1 < "$worker_patch"
+done
 
 bash "$root/Scripts/build-native.sh"
 cp "$build/ViceSub" "$staged_app/Contents/MacOS/ViceSub"

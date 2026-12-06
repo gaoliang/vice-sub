@@ -5,6 +5,7 @@ plugins {
 
 def portableWorker = layout.buildDirectory.dir("generated/vicesub/python")
 def brandResources = layout.buildDirectory.dir("generated/vicesub/res")
+def licenseAssets = layout.buildDirectory.dir("generated/vicesub/licenses")
 def repository = rootProject.projectDir.parentFile.parentFile
 
 android {
@@ -15,8 +16,8 @@ android {
         applicationId = "com.vicesub.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.4.2"
+        versionCode = 11
+        versionName = "0.4.3"
         ndk { abiFilters "arm64-v8a", "x86_64" }
     }
     compileOptions {
@@ -24,6 +25,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     sourceSets.main.res.srcDir(brandResources)
+    sourceSets.main.assets.srcDir(licenseAssets)
 }
 
 chaquopy {
@@ -59,8 +61,14 @@ tasks.register("copyViceSubIcon", Copy) {
     rename { "vicesub.png" }
 }
 
+tasks.register("copyViceSubLicense", Copy) {
+    from(new File(repository, "LICENSE"))
+    into(licenseAssets)
+    rename { "LICENSE-GPL-3.0.txt" }
+}
+
 tasks.named("preBuild") {
-    dependsOn("prepareViceSubWorker", "copyViceSubIcon")
+    dependsOn("prepareViceSubWorker", "copyViceSubIcon", "copyViceSubLicense")
 }
 tasks.configureEach {
     if (name.startsWith("merge") && name.endsWith("PythonSources")) {

@@ -1,6 +1,6 @@
 # 罪城同声 · ViceSub
 
-ViceSub 是 GTA VI 的离线字幕工具。macOS 版支持电台、播客、歌曲、街头对白和警频，并可将字幕和曲名显示到局域网网页。Windows 与 Android 首版支持本机收音和电台、播客识别。支持简中界面、English 界面和三种字幕显示模式。
+ViceSub 是 GTA VI 的离线字幕工具。macOS 版支持电台、播客、歌曲、街头对白和警频，并可将字幕和曲名显示到局域网网页。Windows 支持电台与播客，Android 支持电台与播客、歌曲与歌词、路人对白。支持简中界面、English 界面和三种字幕显示模式。
 
 ## macOS
 
@@ -12,7 +12,7 @@ ViceSub 是 GTA VI 的离线字幕工具。macOS 版支持电台、播客、歌�
 ## Windows 和 Android
 
 - **Windows x64** 解压整个压缩包再打开 `ViceSub.exe`。在 App 内下载电台库后，可用麦克风或 WASAPI 扬声器回环收音，也可回放 PCM WAV。
-- **Android** 安装 APK 后，在 App 内下载电台库，允许麦克风权限即可监听。首版提供 64 位 ARM 和 x86 支持。离开前台时停止收音。
+- **Android** 安装 APK 后，在「资源管理」按需下载，可同时启用多项资源。允许麦克风权限即可监听。支持 64 位 ARM 和 x86，离开前台时停止收音。
 - 两个平台都在设备上运行识别，内置 Python，识别资源另行下载。已提供[构建、签名与测试说明](docs/platforms.md)。
 
 ## iPad 和手机副屏
@@ -36,7 +36,7 @@ ViceSub 是 GTA VI 的离线字幕工具。macOS 版支持电台、播客、歌�
 | `core/server/` | 局域网服务，按宿主协议读取字幕与状态 |
 | `docs/` | 宿主协议和平台接入说明 |
 
-macOS 识别进程读取分帧的单声道 Float32 PCM 并返回逐行 JSON。Windows 和 Android 复用同一识别核心，在本机进程内运行电台识别。[协议说明](docs/web-protocol.md)
+macOS 识别进程读取分帧的单声道 Float32 PCM 并返回逐行 JSON。Windows 和 Android 复用同一识别核心，在本机进程内运行识别。[协议说明](docs/web-protocol.md)
 
 ## 构建与验证
 
@@ -64,8 +64,14 @@ env PATH=/var/empty "$RUNTIME" -E -B -s -m unittest discover -s core/server -p '
 - 电台与播客直接来自 [GTAVI-Radio-ZH 2026-12-03-r3](https://github.com/liusihang/GTAVI-Radio-ZH/releases/tag/2026-12-03-r3)。
 - 歌曲与歌词、NPC、警频来自 [LocalizationPlus 2026.12.06](https://github.com/liusihang/Veyra-LocalizationPlus/releases/tag/localizationplus-db-2026.12.06)。警频首次安装建议预留约 12 GiB。
 - 识别器基于 GameSub。上游源码版本固定在 [下载脚本](apps/macos/Scripts/fetch.sh)，构建时随识别器保留上游 GPL-3.0 许可。
-- 仓库只包含应用源码。字幕库、识别索引、录音和安装包分别下载或本地生成。
+- 仓库只包含应用源码和资源清单。字幕库、识别索引、录音和安装包分别下载或本地生成。[下载来源与备份说明](docs/resource-backups.md)
+
+## 许可证与作者
+
+ViceSub 的项目源码采用 [GPL-3.0-only](LICENSE)。GameSub 保留上游许可和声明。游戏内容、商标和第三方资源归各权利人所有，ViceSub 是非官方工具。
+
+作者 Gao Liang · [个人主页](https://gaoliang.me) · [个人 GitHub](https://github.com/gaoliang)
 
 ## English quick start
 
-ViceSub bundles its runtime on macOS, Windows x64, and 64-bit Android. The Windows and Android previews recognize radio and podcasts on-device. On macOS 13 or later, all recognition libraries and the LAN web viewer are available. Open ViceSub, install the recognition resources you want, and start listening to game audio from your TV. Start **Web viewer**, then scan its QR code on a phone or iPad on the same network. Select **Captions** to choose Chinese, bilingual or English, or use **Landscape full screen** for larger captions.
+ViceSub bundles its runtime on macOS, Windows x64, and 64-bit Android. Windows recognizes radio and podcasts. Android also offers music lyrics and street dialogue resources. On macOS 13 or later, all recognition libraries and the LAN web viewer are available. Open ViceSub, install the recognition resources you want, and start listening to game audio from your TV. Start **Web viewer**, then scan its QR code on a phone or iPad on the same network. Select **Captions** to choose Chinese, bilingual or English, or use **Landscape full screen** for larger captions.

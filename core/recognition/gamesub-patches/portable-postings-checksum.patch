@@ -1,0 +1,15 @@
+--- a/gamesub/compact_postings.py
++++ b/gamesub/compact_postings.py
+@@ -81,8 +81,11 @@
+             if ((not candidate_only and not self.meta.get('full_postings') and track_path is None)
+                     or stat.st_size != self.meta['metadata_bytes']):
+                 raise ValueError('Compact metadata binding differs')
++            checksum = hashlib.sha256()
+             with Path(library).open('rb') as stream:
+-                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
++                while block := stream.read(1024 * 1024):
++                    checksum.update(block)
++            digest = checksum.hexdigest()
+             if digest != self.meta['metadata_sha256']:
+                 raise ValueError('Compact metadata checksum differs')
+             if track_path is not None:

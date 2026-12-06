@@ -47,8 +47,8 @@ def stage_worker(destination, archive=None):
                 with upstream.extractfile(member) as source, target.open("wb") as stream:
                     shutil.copyfileobj(source, stream)
 
-        patch = core / "gamesub-patches" / "recent-broadcast.patch"
-        subprocess.run(["git", "apply", "--no-index", str(patch)], check=True, cwd=scratch)
+        for patch in sorted((core / "gamesub-patches").glob("*.patch")):
+            subprocess.run(["git", "apply", "--no-index", str(patch)], check=True, cwd=scratch)
         shutil.copytree(scratch / "gamesub", destination / "gamesub", dirs_exist_ok=True)
         shutil.copyfile(scratch / "GameSub-GPL-3.0.txt", destination / "GameSub-GPL-3.0.txt")
     for source in (*core.glob("*.py"), *core.glob("*.json")):
