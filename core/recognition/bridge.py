@@ -23,7 +23,7 @@ class RecognitionPresentation:
     """Keep confirmed output briefly while evidence is being replenished."""
 
     caption_grace = 1.1
-    song_grace = 2.5
+    song_grace = 3.2
 
     def __init__(self):
         self.captions = []

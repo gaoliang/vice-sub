@@ -18,10 +18,10 @@ import wave
 import numpy as np
 
 
-def verify_audio_clock(worker):
+def verify_stream(worker):
     sys.path.insert(0, str(worker))
     try:
-        from bridge import stream_audio
+        from bridge import RecognitionPresentation, stream_audio
     finally:
         sys.path.pop(0)
 
@@ -42,6 +42,18 @@ def verify_audio_clock(worker):
         with patch("sys.stdin", SimpleNamespace(buffer=packets)), patch("bridge.emit"):
             stream_audio(rate, config, step, lambda _: {"captions": []})
         assert ticks == [(eighths / 8, (rate * eighths + 7) // 8) for eighths in range(12, 33)]
+
+    presentation = RecognitionPresentation()
+    song = {"id": "first", "title": "First track"}
+    waiting = {"captions": [], "now_playing": None}
+    presentation.update({"captions": [], "now_playing": song, "_song_remaining": 10}, 20)
+    assert presentation.update(waiting.copy(), 23)["now_playing"] == {**song, "reacquiring": True}
+    assert presentation.update(waiting.copy(), 23.3)["now_playing"] is None
+
+    presentation.update({"captions": [], "now_playing": song, "_song_remaining": 0.5}, 25)
+    assert presentation.update(waiting.copy(), 25.5)["now_playing"] is None
+    presentation.update({"captions": [], "now_playing": song}, 26)
+    assert presentation.update({**waiting, "_active_audio": {"music": "next"}}, 26.5)["now_playing"] is None
 
 
 def replay(runtime, bridge, database, recording, silence=False):
@@ -79,7 +91,7 @@ def main():
     resources = opts.app / "Contents" / "Resources"
     runtime = resources / "Runtime" / platform.machine() / "bin" / "python3.12"
     bridge = resources / "Worker" / "bridge.py"
-    verify_audio_clock(bridge.parent)
+    verify_stream(bridge.parent)
     fixture = resources / "Example"
     database = opts.database or fixture / "preview.sqlite"
     recording = opts.audio or fixture / "preview.wav"
