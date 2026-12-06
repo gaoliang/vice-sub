@@ -4,7 +4,7 @@ ViceSub 在旁路 Mac 上识别 GTA VI 的电台、播客、歌曲、街头对�
 
 ## macOS
 
-1. 打开 ViceSub，直接从「更多操作 → 试播示例」体验。支持 macOS 13 及以上，应用包含 Intel 和 Apple 芯片运行时。
+1. 打开 ViceSub，直接从「更多操作 → 试播示例」体验。支持 macOS 13 及以上的 Intel 和 Apple 芯片 Mac。安装包自带对应的 Python 3.12 和识别依赖，用户无需安装 Python、Homebrew 或 Xcode，也无需执行安装脚本。
 2. 在「资源管理」按需下载并启用识别库。安装后可以离线使用。已有旁听版本的资源和偏好可继续使用。
 3. 让电视外放游戏声音，再点「开始监听」。也可以用「回放录音」打开本地文件。
 4. 把 Mac 放在电视旁时，可开全屏，再在「阅读设置 → 字号」选择「远看加大」。界面语言和字幕语言可以独立切换。
@@ -14,7 +14,7 @@ ViceSub 在旁路 Mac 上识别 GTA VI 的电台、播客、歌曲、街头对�
 1. 让设备和 Mac 连到同一局域网。
 2. 在 Mac App 点「网页副屏 → 开启网页副屏」，用设备扫描二维码或打开复制的链接。默认端口是 8732。有多个网络接口时，选手机或平板所在的 Wi-Fi 或以太网地址。
 3. 在 Mac 点「开始监听」，也可以在网页点「开始 Mac 收音」。首次使用时在 Mac 上允许麦克风权限。
-4. 网页实时显示字幕、电台状态和歌曲信息。副屏的字幕语言可以单独选。收音和识别都由 Mac 完成，网页通过局域网接收显示数据。
+4. 网页实时显示字幕、电台状态和歌曲信息。点「横屏全屏」可放大字幕，浏览器支持方向锁定时会自动切换到横屏。看到提示时，手动横过设备即可。副屏的字幕语言可以单独选。收音和识别都由 Mac 完成，网页通过局域网接收显示数据。
 
 配对链接每次启动网页副屏都会更新。它允许查看字幕和控制 Mac 收音。请在可信局域网使用，并把链接留给自己的设备。
 
@@ -44,8 +44,9 @@ ditto -c -k --sequesterRsrc --keepParent dist/ViceSub.app dist/ViceSub-macOS.zip
 
 ```sh
 APP="$PWD/dist/ViceSub.app"
-"$APP/Contents/Resources/Runtime/$(uname -m)/bin/python3.12" -B apps/macos/Scripts/verify.py "$APP"
-python3 -B -m unittest discover -s core/server -p 'test_*.py'
+RUNTIME="$APP/Contents/Resources/Runtime/$(uname -m)/bin/python3.12"
+env PATH=/var/empty "$RUNTIME" -E -B -s apps/macos/Scripts/verify.py "$APP"
+env PATH=/var/empty "$RUNTIME" -E -B -s -m unittest discover -s core/server -p 'test_*.py'
 ```
 
 开发构建使用 ad hoc 签名。面向公众分发前需要 Developer ID 签名和 Apple 公证。
@@ -59,4 +60,4 @@ python3 -B -m unittest discover -s core/server -p 'test_*.py'
 
 ## English quick start
 
-Open ViceSub on macOS, install the recognition resources you want, and start listening to game audio from your TV. Start **Web viewer**, then scan its QR code on a phone or iPad on the same network. The webpage displays bilingual captions and now-playing information while your Mac handles audio capture and recognition. Select **Captions** on the web page to choose Chinese, bilingual or English.
+ViceSub runs on macOS 13 or later on Intel and Apple silicon Macs. Python and the recognition dependencies are bundled. Open ViceSub, install the recognition resources you want, and start listening to game audio from your TV. Start **Web viewer**, then scan its QR code on a phone or iPad on the same network. Select **Captions** to choose Chinese, bilingual or English, or use **Landscape full screen** for larger captions.

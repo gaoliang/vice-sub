@@ -8,6 +8,7 @@ const copy = (zh ? {
   radioMatched: "已识别电台", unauthorized: "请使用 Mac 上二维码或复制的配对链接。",
   resources: "先在 Mac App 中下载并启用所需资源。", busy: "Mac 正在处理另一段音频。", notListening: "Mac 已停止收音。",
   failure: "暂时无法控制 Mac。", connecting: "请确认手机或平板与 Mac 在同一局域网。",
+  fullscreen: "横屏全屏", exitFullscreen: "退出全屏", rotate: "横过设备阅读字幕。",
 } : {
   brand: "ViceSub", language: "Captions", loading: "Connecting to Mac", online: "Connected to Mac", offline: "Mac disconnected",
   ready: "Waiting for Mac audio", permission: "Allow microphone access on your Mac", listening: "Mac is listening",
@@ -17,6 +18,7 @@ const copy = (zh ? {
   radioMatched: "Radio matched", unauthorized: "Open the pairing link or scan the QR code shown on your Mac.",
   resources: "Download and enable recognition resources in the Mac app.", busy: "The Mac is handling another audio source.", notListening: "The Mac has stopped listening.",
   failure: "Could not control the Mac.", connecting: "Connect this device and your Mac to the same local network.",
+  fullscreen: "Landscape full screen", exitFullscreen: "Exit full screen", rotate: "Turn your device sideways to read captions.",
 });
 
 const find = name => document.getElementById(name);
@@ -25,6 +27,7 @@ const controls = {
   listen: find("listen"), lang: find("language"), radio: find("radio"), stage: find("stage"),
   captions: find("captions"), music: find("music"), musicState: find("music-state"),
   song: find("song-title"), artist: find("song-artist"),
+  fullscreen: find("fullscreen"),
 };
 const phases = { idle: "ready", permission: "permission", loading: "preparing", listening: "listening", ended: "ended", failed: "failed" };
 const busyPhases = new Set(["permission", "loading", "listening"]);
@@ -35,6 +38,60 @@ for (const element of document.querySelectorAll("[data-copy]")) element.textCont
 controls.stage.setAttribute("aria-label", copy.subtitles);
 controls.music.setAttribute("aria-label", copy.playing);
 controls.listen.textContent = copy.start;
+controls.fullscreen.textContent = copy.fullscreen;
+
+const page = document.documentElement;
+let immersive = false;
+let nativeFullscreen = false;
+
+function setImmersive(enabled) {
+  immersive = enabled;
+  page.classList.toggle("immersive", enabled);
+  controls.fullscreen.textContent = enabled ? copy.exitFullscreen : copy.fullscreen;
+}
+
+function fullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement;
+}
+
+async function syncFullscreen() {
+  const active = fullscreenElement() === page;
+  if (nativeFullscreen === active) return;
+  nativeFullscreen = active;
+  setImmersive(active);
+  const orientation = window.screen.orientation;
+  try {
+    if (active) await orientation?.lock?.("landscape");
+    else orientation?.unlock?.();
+  } catch {
+    // Orientation lock is optional even when fullscreen is supported.
+  }
+}
+
+document.addEventListener("fullscreenchange", syncFullscreen);
+document.addEventListener("webkitfullscreenchange", syncFullscreen);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && immersive && !fullscreenElement()) setImmersive(false);
+});
+controls.fullscreen.addEventListener("click", async () => {
+  controls.fullscreen.disabled = true;
+  try {
+    if (immersive) {
+      const exit = document.exitFullscreen ?? document.webkitExitFullscreen;
+      if (fullscreenElement() === page && exit) await exit.call(document);
+      else setImmersive(false);
+    } else {
+      setImmersive(true);
+      const enter = page.requestFullscreen ?? page.webkitRequestFullscreen;
+      if (enter) await enter.call(page);
+    }
+    syncFullscreen();
+  } catch {
+    // The immersive layout remains available if native fullscreen is denied.
+  } finally {
+    controls.fullscreen.disabled = false;
+  }
+});
 
 const fragment = new URLSearchParams(location.hash.slice(1));
 const pairing = fragment.get("key");

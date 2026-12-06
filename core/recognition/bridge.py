@@ -66,11 +66,13 @@ def stream_audio(rate, config, step, snapshot):
 
     source = sys.stdin.buffer
     blocks = deque()
-    retained = received = last_query = 0
+    retained = received = 0
     update_interval = max(1, round(rate * 0.1))
-    query_interval = round(rate * config.interval)
+    query_interval = rate * config.interval
     warmup = round(rate * config.warmup)
     window = round(rate * config.window)
+    next_tick = 0
+    next_query = warmup
     next_update = update_interval
     presentation = RecognitionPresentation()
 
@@ -91,14 +93,21 @@ def stream_audio(rate, config, step, snapshot):
         blocks.append(samples)
         retained += frames
         received += frames
-        while retained - len(blocks[0]) >= window:
-            retained -= len(blocks.popleft())
 
         elapsed = received / rate
-        if received >= warmup and received - last_query >= query_interval:
-            signal = np.concatenate(blocks)[-window:]
-            step(signal, elapsed, received)
-            last_query = received
+        if received >= next_query:
+            # Use the newest due tick. Keep fractional frame intervals so
+            # rounding at 44.1 kHz cannot delay a library's own query clock.
+            tick = max(next_tick, math.floor((received - warmup) / query_interval))
+            query_end = min(received, math.ceil(warmup + tick * query_interval))
+            tail = received - query_end
+            while retained - len(blocks[0]) >= window + tail:
+                retained -= len(blocks.popleft())
+            end = retained - tail
+            signal = np.concatenate(blocks)[max(0, end - window):end]
+            step(signal, warmup / rate + tick * config.interval, query_end)
+            next_tick = tick + 1
+            next_query = math.ceil(warmup + next_tick * query_interval)
 
         if received >= next_update:
             level = 20 * math.log10(max(1e-5, float(np.sqrt(np.mean(samples ** 2)))))

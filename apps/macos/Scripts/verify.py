@@ -3,15 +3,45 @@
 import argparse
 import collections
 from concurrent.futures import ThreadPoolExecutor
+import io
 import json
 import os
 from pathlib import Path
 import platform
 import struct
 import subprocess
+import sys
+from types import SimpleNamespace
+from unittest.mock import patch
 import wave
 
 import numpy as np
+
+
+def verify_audio_clock(worker):
+    sys.path.insert(0, str(worker))
+    try:
+        from bridge import stream_audio
+    finally:
+        sys.path.pop(0)
+
+    for rate in (44100, 48000):
+        samples = np.arange(4 * rate, dtype="<f4")
+        packets = io.BytesIO()
+        for start in range(0, len(samples), 4096):
+            packet = samples[start:start + 4096]
+            packets.write(struct.pack("<I", len(packet)) + packet.tobytes())
+        packets.seek(0)
+        ticks = []
+
+        def step(window, elapsed, end):
+            ticks.append((elapsed, end))
+            np.testing.assert_array_equal(window, samples[max(0, end - 2 * rate):end])
+
+        config = SimpleNamespace(interval=0.125, warmup=1.5, window=2.0)
+        with patch("sys.stdin", SimpleNamespace(buffer=packets)), patch("bridge.emit"):
+            stream_audio(rate, config, step, lambda _: {"captions": []})
+        assert ticks == [(eighths / 8, (rate * eighths + 7) // 8) for eighths in range(12, 33)]
 
 
 def replay(runtime, bridge, database, recording, silence=False):
@@ -49,6 +79,7 @@ def main():
     resources = opts.app / "Contents" / "Resources"
     runtime = resources / "Runtime" / platform.machine() / "bin" / "python3.12"
     bridge = resources / "Worker" / "bridge.py"
+    verify_audio_clock(bridge.parent)
     fixture = resources / "Example"
     database = opts.database or fixture / "preview.sqlite"
     recording = opts.audio or fixture / "preview.wav"
