@@ -1,23 +1,23 @@
 const zh = navigator.language.toLowerCase().startsWith("zh");
 const copy = (zh ? {
-  brand: "罪城同声", language: "字幕", loading: "正在连接 Mac", online: "已连接 Mac", offline: "与 Mac 断开",
-  ready: "等待 Mac 开始收音", permission: "请在 Mac 上允许麦克风访问", listening: "Mac 正在收音",
-  preparing: "正在加载识别资源", ended: "录音回放已结束", failed: "收音停止，请查看 Mac", recording: "Mac 正在回放录音",
-  start: "开始 Mac 收音", stop: "停止 Mac 收音", playing: "正在播放", checking: "正在重新确认歌曲",
+  brand: "罪城同声", language: "字幕", loading: "正在连接电脑", online: "已连接电脑", offline: "与电脑断开",
+  ready: "等待电脑开始收音", permission: "请在电脑上允许麦克风访问", listening: "电脑正在收音",
+  preparing: "正在加载识别资源", ended: "录音回放已结束", failed: "收音停止，请查看电脑", recording: "电脑正在回放录音",
+  start: "开始电脑收音", stop: "停止电脑收音", playing: "正在播放", checking: "正在重新确认歌曲",
   subtitles: "字幕", lyrics: "歌词", radio: "电台", podcast: "播客", npc: "街头对白", police: "警用电台",
-  radioMatched: "已识别电台", unauthorized: "请使用 Mac 上二维码或复制的配对链接。",
-  resources: "先在 Mac App 中下载并启用所需资源。", busy: "Mac 正在处理另一段音频。", notListening: "Mac 已停止收音。",
-  failure: "暂时无法控制 Mac。", connecting: "请确认手机或平板与 Mac 在同一局域网。",
+  radioMatched: "已识别电台", unauthorized: "请扫描电脑上的二维码或打开配对链接。",
+  resources: "先在电脑 App 中下载并启用所需资源。", busy: "电脑正在处理另一段音频。", notListening: "电脑已停止收音。",
+  failure: "暂时无法控制电脑。", connecting: "请确认手机或平板与电脑在同一局域网。",
   fullscreen: "横屏全屏", exitFullscreen: "退出全屏", rotate: "横过设备阅读字幕。",
 } : {
-  brand: "ViceSub", language: "Captions", loading: "Connecting to Mac", online: "Connected to Mac", offline: "Mac disconnected",
-  ready: "Waiting for Mac audio", permission: "Allow microphone access on your Mac", listening: "Mac is listening",
-  preparing: "Loading recognition resources", ended: "Replay finished", failed: "Audio stopped. Check your Mac.", recording: "Mac is replaying audio",
-  start: "Start Mac capture", stop: "Stop Mac capture", playing: "Now playing", checking: "Checking song",
+  brand: "ViceSub", language: "Captions", loading: "Connecting to desktop", online: "Connected to desktop", offline: "Desktop disconnected",
+  ready: "Waiting for desktop audio", permission: "Allow microphone access on your computer", listening: "The desktop is listening",
+  preparing: "Loading recognition resources", ended: "Replay finished", failed: "Audio stopped. Check your computer.", recording: "The desktop is replaying audio",
+  start: "Start desktop capture", stop: "Stop desktop capture", playing: "Now playing", checking: "Checking song",
   subtitles: "Captions", lyrics: "Lyrics", radio: "Radio", podcast: "Podcast", npc: "Street dialogue", police: "Police radio",
-  radioMatched: "Radio matched", unauthorized: "Open the pairing link or scan the QR code shown on your Mac.",
-  resources: "Download and enable recognition resources in the Mac app.", busy: "The Mac is handling another audio source.", notListening: "The Mac has stopped listening.",
-  failure: "Could not control the Mac.", connecting: "Connect this device and your Mac to the same local network.",
+  radioMatched: "Radio matched", unauthorized: "Open the pairing link or scan the QR code shown on your computer.",
+  resources: "Download and enable recognition resources in the desktop app.", busy: "The desktop is handling another audio source.", notListening: "The desktop has stopped listening.",
+  failure: "Could not control the desktop.", connecting: "Connect this device and your computer to the same local network.",
   fullscreen: "Landscape full screen", exitFullscreen: "Exit full screen", rotate: "Turn your device sideways to read captions.",
 });
 
@@ -152,11 +152,11 @@ function render() {
     controls.artist.textContent = song.artist || "";
   }
   const busy = busyPhases.has(state?.phase);
-  const mac = busy && state?.source === "mac";
+  const desktopCapture = busy && ["mac", "windows"].includes(state?.source);
   const status = busy && state.source === "recording" && state.phase === "listening" ? "recording" : phases[state?.phase];
   controls.status.textContent = status ? copy[status] : "";
-  controls.listen.textContent = mac ? copy.stop : copy.start;
-  controls.listen.disabled = !connected || isSending || state.pending || (busy ? !mac : !state.canListen);
+  controls.listen.textContent = desktopCapture ? copy.stop : copy.start;
+  controls.listen.disabled = !connected || isSending || state.pending || (busy ? !desktopCapture : !state.canListen);
   controls.notice.textContent = actionError || (!token ? copy.unauthorized :
     !connected ? copy.connecting : !state.canListen && !busy ? copy.resources : "");
   renderCaptions(song);
@@ -202,7 +202,7 @@ controls.lang.addEventListener("change", () => {
   renderCaptions(state?.song);
 });
 controls.listen.addEventListener("click", async () => {
-  const stop = state?.source === "mac" && busyPhases.has(state.phase);
+  const stop = ["mac", "windows"].includes(state?.source) && busyPhases.has(state.phase);
   isSending = true;
   actionError = "";
   render();

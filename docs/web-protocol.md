@@ -20,10 +20,10 @@
 - 服务启动通过 stdout 发出 `{"type":"ready","url":"…"}`。启动失败通过 `type: "error"` 发出详情。
 - 宿主通过 stdin 发送 `{"type":"state","state":{…}}`。状态提供 `phase`、`source`、`canListen`，以及可选的 `captions`、`song`、`matched` 和 `radio`。
 - 网页发起控制时服务通过 stdout 发出 `{"type":"control","request":"…","action":"start"}`，或 `action: "stop"`。宿主完成状态更新后，通过 stdin 发出 `{"type":"ack","request":"…"}`。
-- `source` 表示 `none`、`mac`、`recording`。新宿主实现可以沿用现有来源标识和状态字段，也可以在两端同步扩展协议。
+- `source` 表示 `none`、`mac`、`windows` 或 `recording`。网页可停止 Mac 或 Windows 的实时收音，回放由桌面端负责控制。
 - 关闭 stdin 可结束服务。音频输入与字幕识别进程的生命周期由宿主管理。
 
-字幕条目包含 `source_text` 和 `translated_text`，并可携带 `channel`、`source_kind`、`title`。歌曲包含 `title`、`artist`，以及短暂失锁时的 `reacquiring`。网页协议只传递显示所需信息。原始 PCM 留在 Mac 内部。
+字幕条目包含 `source_text` 和 `translated_text`，并可携带 `channel`、`source_kind`、`title`。歌曲包含 `title`、`artist`，以及短暂失锁时的 `reacquiring`。网页协议只传递显示所需信息。原始 PCM 留在宿主设备内。
 
 ## 在其他平台复用
 

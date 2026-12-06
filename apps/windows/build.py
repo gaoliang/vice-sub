@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -56,14 +57,26 @@ def build(args):
         ], check=True)
         worker = app / "App" / "Worker"
         stage_worker(worker, args.upstream)
-        shutil.copyfile(APP / "main.py", app / "App" / "main.py")
+        for filename in ("main.py", "dpi.py", "viewer.py"):
+            shutil.copyfile(APP / filename, app / "App" / filename)
+        web = app / "App" / "Web"
+        shutil.copytree(ROOT / "apps/web", web)
+        shutil.copyfile(ROOT / "core/server/companion.py", worker / "companion.py")
+        if args.example:
+            example = app / "App" / "Example"
+            example.mkdir()
+            for filename in ("preview.sqlite", "preview.wav"):
+                shutil.copyfile(args.example / filename, example / filename)
+            manifest = {"version": 1, "resources": [{"id": "radio", "database": "preview.sqlite", "priority": 10}]}
+            (example / "resources.json").write_text(json.dumps(manifest), encoding="utf-8")
         icon = ROOT / "assets" / "ViceSub.ico"
         shutil.copyfile(icon, app / "App" / "ViceSub.ico")
         launcher = work / "launcher"
         launcher.mkdir()
         shutil.copyfile(APP / "main_windows.go", launcher / "main_windows.go")
         subprocess.run(["go", "run", "github.com/akavel/rsrc@v0.10.2", "-arch", "amd64",
-                        "-ico", str(icon), "-o", str(launcher / "rsrc_windows_amd64.syso")],
+                        "-ico", str(icon), "-manifest", str(APP / "ViceSub.manifest"),
+                        "-o", str(launcher / "rsrc_windows_amd64.syso")],
                        check=True, cwd=launcher)
         subprocess.run(["go", "build", "-trimpath", "-ldflags=-H=windowsgui",
                         "-o", str(app / "ViceSub.exe"), "."],
@@ -78,4 +91,5 @@ if __name__ == "__main__":
     parser.add_argument("--runtime", type=Path)
     parser.add_argument("--upstream", type=Path)
     parser.add_argument("--wheels", type=Path)
+    parser.add_argument("--example", type=Path, help="Include the original bilingual demo built by the macOS packager")
     build(parser.parse_args())

@@ -1,6 +1,8 @@
 """Generate a short, original bilingual demo and its matching database."""
 
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -34,29 +36,28 @@ def write_wave(path, samples, rate):
 
 
 def build(output):
+    synthesizer = os.environ.get("VICESUB_ESPEAK") or shutil.which("espeak-ng")
+    if not synthesizer:
+        raise SystemExit("Install espeak-ng or set VICESUB_ESPEAK to build the distributable demo.")
     rate = 22050
     pieces = []
     cursor = 0
     cues = []
     with tempfile.TemporaryDirectory() as work:
         for original, translation in LINES:
-            recording = Path(work) / "voice.aiff"
             converted = Path(work) / "voice.wav"
-            subprocess.run(["say", "-v", "Samantha", "-r", "130", "-o", str(recording), original], check=True)
-            subprocess.run(["afconvert", "-f", "WAVE", "-d", f"LEI16@{rate}", "-c", "1",
-                            str(recording), str(converted)], check=True)
+            subprocess.run([synthesizer, "-v", "en-us", "-s", "145", "-w", str(converted), original], check=True)
             with wave.open(str(converted), "rb") as audio:
-                if audio.getsampwidth() != 2 or audio.getnchannels() != 1:
-                    raise RuntimeError("macOS rendered an unexpected voice format")
+                if (audio.getsampwidth(), audio.getnchannels(), audio.getframerate()) != (2, 1, rate):
+                    raise RuntimeError("eSpeak NG rendered an unexpected voice format")
                 pcm = np.frombuffer(audio.readframes(audio.getnframes()), dtype="<i2").astype(np.float32) / 32768
             if not len(pcm) or np.max(np.abs(pcm)) < 0.02:
-                raise RuntimeError("macOS did not render the demo voice")
+                raise RuntimeError("eSpeak NG did not render the demo voice")
             gap = np.zeros(round(rate * 0.7), dtype=np.float32)
             end = cursor + len(pcm) + len(gap)
             cues.append((cursor / rate, end / rate, original, translation, ""))
             pieces.extend((pcm, gap))
             cursor = end
-            recording.unlink()
             converted.unlink()
 
     samples = np.concatenate(pieces)

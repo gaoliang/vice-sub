@@ -68,6 +68,11 @@ class ViewerProtocolTest(unittest.TestCase):
         self.assertEqual(self.request("POST", "/api/stop")[0], 409)
         self.assertEqual(self.events, [])
 
+    def test_windows_capture_can_be_stopped_from_the_viewer(self):
+        self.host_state("listening", "windows")
+        self.assertEqual(self.request("POST", "/api/stop")[0], 202)
+        self.assertEqual(self.events[0]["action"], "stop")
+
 
 if __name__ == "__main__":
     unittest.main()

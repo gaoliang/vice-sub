@@ -4,3 +4,7 @@ sounddevice==0.5.3
 PyAudioWPatch==0.2.12.7
 cffi==2.1.1
 pycparser==3.12
+numba==0.61.2
+llvmlite==0.44.0
+zstandard==0.25.0
+segno==1.6.6

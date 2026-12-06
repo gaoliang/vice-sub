@@ -48,7 +48,7 @@ class Companion:
                     raise Rejected(409, "busy")
                 if not self.state.get("canListen"):
                     raise Rejected(409, "resources")
-            elif not is_busy or self.state["source"] != "mac":
+            elif not is_busy or self.state["source"] not in ("mac", "windows"):
                 raise Rejected(409, "notListening")
             request = secrets.token_urlsafe(12)
             self.pending = (request, monotonic() + 8)

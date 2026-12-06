@@ -1,6 +1,6 @@
 # Windows 与 Android 构建
 
-两个版本共用已固定版本和校验值的 GameSub 源码以及 ViceSub 电台切换策略。Android 支持分别下载和同时启用电台与播客、歌曲与歌词、路人对白。Windows 支持麦克风、WASAPI 扬声器回环与回放 16-bit PCM WAV，用于识别电台与播客。警频和局域网副屏目前由 macOS 版提供。
+两个版本共用已固定版本和校验值的 GameSub 源码及 GitHub 备用下载。Windows 可同时启用电台与播客、歌曲与歌词、路人对白和警频，支持麦克风、WASAPI 扬声器回环、16-bit PCM WAV 及局域网副屏。Android 可同时启用电台与播客、歌曲与歌词和路人对白。
 
 ## Windows x64
 
@@ -9,6 +9,8 @@
 ```sh
 python3.12 apps/windows/build.py
 ```
+
+在 Mac 上跨平台打包时，可在命令末尾加入 `--example dist/ViceSub.app/Contents/Resources/Example`，把本次 Mac 构建产生的双语演示一起打包。Windows 用户只需完整解压 ZIP 并打开 `ViceSub.exe`。在不同缩放比例的显示器之间移动窗口时，界面会按目标显示器的 DPI 调整尺寸。
 
 脚本可以从 macOS、Linux 或 Windows 打包。在 Windows 上也可用 `py -3.12 apps/windows/build.py`。脚本下载校验过的 Windows Python，安装 Windows x64 wheels，生成带图标的启动程序。产物为 `dist/ViceSub-Windows-x64.zip`。测试时解压整个目录，打开 `ViceSub.exe`。成品自带 Python、Tcl/Tk 和音频驱动，不需要系统 Python。
 
