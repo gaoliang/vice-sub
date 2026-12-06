@@ -1,0 +1,69 @@
+plugins {
+    id("com.android.application") version "8.7.3"
+    id("com.chaquo.python") version "17.2.0"
+}
+
+def portableWorker = layout.buildDirectory.dir("generated/vicesub/python")
+def brandResources = layout.buildDirectory.dir("generated/vicesub/res")
+def repository = rootProject.projectDir.parentFile.parentFile
+
+android {
+    namespace = "com.vicesub.app"
+    compileSdk = 35
+    buildToolsVersion = "35.0.0"
+    defaultConfig {
+        applicationId = "com.vicesub.app"
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 9
+        versionName = "0.4.2"
+        ndk { abiFilters "arm64-v8a", "x86_64" }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    sourceSets.main.res.srcDir(brandResources)
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.10"
+        if (System.getenv("VICESUB_BUILD_PYTHON")) {
+            buildPython(System.getenv("VICESUB_BUILD_PYTHON"))
+        }
+        pip {
+            install("numpy==1.23.3")
+            install("scipy==1.8.1")
+        }
+        pyc { src = false }
+    }
+    sourceSets.main.srcDir(portableWorker)
+}
+
+tasks.register("prepareViceSubWorker", Exec) {
+    inputs.files(rootProject.file("../../scripts/prepare_worker.py"), fileTree(rootProject.file("../../core/recognition")))
+    outputs.dir(portableWorker)
+    commandLine(System.getenv("VICESUB_BUILD_PYTHON") ?: "python3.10",
+                new File(repository, "scripts/prepare_worker.py"),
+                portableWorker.get().asFile)
+    if (System.getenv("VICESUB_UPSTREAM_ARCHIVE")) {
+        inputs.file(System.getenv("VICESUB_UPSTREAM_ARCHIVE"))
+        args("--archive", System.getenv("VICESUB_UPSTREAM_ARCHIVE"))
+    }
+}
+
+tasks.register("copyViceSubIcon", Copy) {
+    from(new File(repository, "assets/ViceSub.png"))
+    into(brandResources.map { it.dir("drawable-nodpi") })
+    rename { "vicesub.png" }
+}
+
+tasks.named("preBuild") {
+    dependsOn("prepareViceSubWorker", "copyViceSubIcon")
+}
+tasks.configureEach {
+    if (name.startsWith("merge") && name.endsWith("PythonSources")) {
+        dependsOn("prepareViceSubWorker")
+    }
+}

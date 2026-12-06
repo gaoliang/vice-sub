@@ -1,0 +1,16 @@
+--- a/gamesub/live.py
++++ b/gamesub/live.py
+@@ -158,7 +158,12 @@
+             if pending is not None and verify is not None:
+                 evidence=verify(y,end,pending,self.tracker.candidate_view)
+             if evidence.discovery is None:
+-                evidence=self.lib.evidence(y[-count:],end,expected,elapsed)
++                if self.tracker_type is BroadcastSpeechTracker and expected is not None:
++                    from radio_tuning import recent_broadcast_evidence
++                    evidence=recent_broadcast_evidence(self.lib,y,end,expected,elapsed,
++                                                       self.tracker.candidate)
++                else:
++                    evidence=self.lib.evidence(y[-count:],end,expected,elapsed)
+                 if count<len(y) and not (evidence.discovery or evidence.continuation):
+                     evidence=self.lib.evidence(y,end,expected,elapsed)
+         if evidence.query_view is not None and (evidence.discovery or evidence.continuation):

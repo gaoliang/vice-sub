@@ -13,6 +13,7 @@ import tempfile
 import time
 
 from ui_language import text
+from radio_tuning import radio_config
 
 
 def emit(event, **values):
@@ -124,7 +125,7 @@ def listen(library, rate):
     config = library.cfg
     display = Display()
     display.running = True
-    engine = Engine(library, display)
+    engine = Engine(library, display, speech_channel=True)
 
     def step(signal, elapsed, sample_end):
         engine.step(resample_audio(signal, rate, config.rate), elapsed)
@@ -219,6 +220,8 @@ def listen_resources(path, rate, inspect):
 
     missing = []
     resources = load_resources(path, issues=missing)
+    resources = [replace(resource, config=radio_config(resource.config))
+                 if resource.id in ("radio", "podcast") else resource for resource in resources]
     if not resources:
         raise ValueError(text("No recognition library is available. Check the GameSub resource folder.",
                               "找不到可用的识别库。请检查 GameSub 资源目录是否完整。"))
@@ -289,7 +292,7 @@ def main():
         from gamesub.config import Config
         from gamesub.fingerprint import Library
 
-        library = Library(args.db, Config(), readonly=True)
+        library = Library(args.db, radio_config(Config()), readonly=True)
         try:
             library.db.execute("SELECT n, a, b, src, zh, speaker FROM cue LIMIT 0")
             if not library.tracks:

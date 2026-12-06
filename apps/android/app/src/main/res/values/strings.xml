@@ -1,0 +1,22 @@
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#96f5dd</item>
+        <item name="android:windowBackground">#171628</item>
+        <item name="android:statusBarColor">#171628</item>
+        <item name="android:navigationBarColor">#171628</item>
+    </style>
+    <string name="app_name">ViceSub</string>
+    <string name="download">Download radio &amp; podcasts</string>
+    <string name="downloading">Downloading and checking the radio library…</string>
+    <string name="install_first">Download the radio and podcast library to get started.</string>
+    <string name="preparing">Preparing recognition…</string>
+    <string name="ready">Point this device toward the TV and start listening.</string>
+    <string name="start">Start listening</string>
+    <string name="stop">Stop</string>
+    <string name="listening">Listening through this device</string>
+    <string name="no_permission">Allow microphone access to listen.</string>
+    <string name="failed">Could not complete the operation.</string>
+    <string name="fullscreen">Full screen</string>
+    <string name="exit_fullscreen">Exit full screen</string>
+</resources>

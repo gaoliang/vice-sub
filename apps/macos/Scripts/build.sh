@@ -10,7 +10,7 @@ build="$root/.build"
 dist="$project/dist"
 host_runtime="$cache/runtime-$(uname -m)/bin/python3.12"
 upstream="$cache/upstream"
-mkdir -p "$build/ViceSub.iconset" "$dist/LocalData"
+mkdir -p "$build" "$dist/LocalData"
 staged_app=$(mktemp -d "$build/package.XXXXXX")/ViceSub.app
 resources="$staged_app/Contents/Resources"
 mkdir -p "$staged_app/Contents/MacOS" "$resources/Worker" "$resources/Runtime"
@@ -23,6 +23,7 @@ cp "$project/core/server/companion.py" "$resources/Web/"
 cp -R "$project/apps/web/." "$resources/Web/"
 cp -R "$upstream/scripts/gamesub/python/gamesub" "$resources/Worker/gamesub"
 cp "$upstream/LICENSE" "$resources/Worker/GameSub-GPL-3.0.txt"
+patch -s -d "$resources/Worker" -p1 < "$project/core/recognition/gamesub-patches/recent-broadcast.patch"
 
 bash "$root/Scripts/build-native.sh"
 cp "$build/ViceSub" "$staged_app/Contents/MacOS/ViceSub"
@@ -42,23 +43,7 @@ for arch in arm64 x86_64; do
         numpy==2.2.6 scipy==1.15.3 numba==0.61.2 llvmlite==0.44.0 zstandard==0.25.0
 done
 
-xcrun clang -fobjc-arc -framework AppKit -o "$build/ViceSub-icon" "$root/Scripts/icon.m"
-"$build/ViceSub-icon" "$build/ViceSub.iconset"
-"$host_runtime" - "$build/ViceSub.iconset" "$resources/ViceSub.icns" <<'PY'
-from pathlib import Path
-import struct
-import sys
-
-icons, destination = map(Path, sys.argv[1:])
-sizes = {"icp4": "16x16", "icp5": "32x32", "icp6": "32x32@2x", "ic07": "128x128",
-         "ic08": "256x256", "ic09": "512x512", "ic10": "512x512@2x"}
-chunks = bytearray()
-for kind, size in sizes.items():
-    png = (icons / f"icon_{size}.png").read_bytes()
-    chunks.extend(struct.pack(">4sI", kind.encode("ascii"), len(png) + 8))
-    chunks.extend(png)
-destination.write_bytes(struct.pack(">4sI", b"icns", len(chunks) + 8) + chunks)
-PY
+"$host_runtime" "$root/Scripts/make_icon.py" "$project/assets/ViceSub.png" "$resources/ViceSub.icns"
 
 PYTHONPATH="$resources/Worker" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 \
     "$resources/Runtime/$(uname -m)/bin/python3.12" "$root/Scripts/make_example.py" "$resources/Example"

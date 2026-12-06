@@ -38,9 +38,11 @@ def install(archives, destination, profile):
         for item in packs:
             archive = archives / item["filename"]
             event("verifying", title=item["title"])
+            digest = hashlib.sha256()
             with archive.open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()
-            if digest != item["sha256"]:
+                while block := stream.read(1024 * 1024):
+                    digest.update(block)
+            if digest.hexdigest() != item["sha256"]:
                 event("invalid_archive", filename=archive.name)
                 raise ValueError(text("The checksum did not match. Download this resource again.",
                                       f"{item['title']}校验失败，请重新下载这一项。"))
