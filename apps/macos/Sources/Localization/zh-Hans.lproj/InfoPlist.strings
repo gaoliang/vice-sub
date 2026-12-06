@@ -1,0 +1,4 @@
+"CFBundleName" = "罪城同声";
+"CFBundleDisplayName" = "罪城同声";
+"NSMicrophoneUsageDescription" = "罪城同声通过 Mac 的麦克风识别电视外放的游戏声音，音频只在本机处理。";
+"NSLocalNetworkUsageDescription" = "罪城同声在局域网内与网页副屏共享字幕和歌曲信息。";

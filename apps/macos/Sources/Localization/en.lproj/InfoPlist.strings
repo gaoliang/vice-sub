@@ -1,0 +1,4 @@
+"CFBundleName" = "ViceSub";
+"CFBundleDisplayName" = "ViceSub";
+"NSMicrophoneUsageDescription" = "ViceSub listens to game audio from the TV using your Mac’s microphone. It processes audio locally.";
+"NSLocalNetworkUsageDescription" = "ViceSub shares captions and now-playing information with viewers on your local network.";
