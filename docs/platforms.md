@@ -40,4 +40,4 @@ python scripts/replay_radio_switch.py <worker-directory> <radio.sqlite> <recordi
 
 ## 图标
 
-`assets/ViceSub.png` 是三个版本共用的图标源图，`assets/ViceSub.ico` 是从同一源图导出的 Windows 多尺寸图标。源图用内置 ImageGen 生成，生成提示指定了南佛罗里达海岸的霓虹暮色、粉橙落日、两株棕榈剪影、暖白字幕气泡、青绿电波和透明外缘，要求小尺寸清晰并使用原创图形。
+`assets/ViceSub.png` 是三个版本共用的图标源图，`assets/ViceSub.ico` 是从同一源图导出的 Windows 多尺寸图标。源图用内置 ImageGen 生成，采用深梅色圆角底、暖白和薄荷绿的小写 `vice sub`，下方的五条圆角竖线组成声波，外缘为透明。

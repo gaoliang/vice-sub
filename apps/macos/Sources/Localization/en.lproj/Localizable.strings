@@ -56,6 +56,11 @@
 "library.custom" = "Offline resources · GameSub";
 "library.tracks" = "Local library · %ld tracks";
 "library.none" = "No caption resources enabled";
+"onboarding.downloadTitle" = "Download caption resources";
+"onboarding.downloadDetail" = "Start with Radio & Podcasts for offline listening. Add other libraries whenever you need them.";
+"onboarding.enableTitle" = "Enable caption resources";
+"onboarding.enableDetail" = "Enable at least one library in Resources to start listening.";
+"onboarding.chooseResources" = "Open Resources";
 "resource.radio" = "Radio & podcasts";
 "resource.music" = "Music & lyrics";
 "resource.npc" = "Street dialogue";

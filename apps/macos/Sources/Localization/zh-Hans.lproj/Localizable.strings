@@ -56,6 +56,11 @@
 "library.custom" = "离线资源 · GameSub";
 "library.tracks" = "独立字幕库 · %ld 条音轨";
 "library.none" = "未启用字幕资源";
+"onboarding.downloadTitle" = "下载字幕资源";
+"onboarding.downloadDetail" = "可以先下载「电台与播客」。安装后即可离线监听，其他识别库可以按需添加。";
+"onboarding.enableTitle" = "启用字幕资源";
+"onboarding.enableDetail" = "在资源管理里启用至少一项，就可以开始监听。";
+"onboarding.chooseResources" = "打开资源管理";
 "resource.radio" = "电台与播客";
 "resource.music" = "歌曲与歌词";
 "resource.npc" = "路人对白";

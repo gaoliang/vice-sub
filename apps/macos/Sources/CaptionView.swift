@@ -276,6 +276,9 @@ struct CaptionView: View {
     private var secondaryInk: Color { fullScreen ? soft : muted }
     private var readingScale: CGFloat { [0.8, 1.0, 1.15, 1.32][min(3, max(0, captionSize))] }
     private var primarySize: CGFloat { (fullScreen ? 58 : 40) * readingScale }
+    private var needsResources: Bool {
+        !station.busy && station.database == nil && downloads.sourceURL == nil && !downloads.releases.isEmpty
+    }
     private var readerWindow: NSWindow? {
         NSApp.windows.first(where: { $0.identifier?.rawValue == "captions" }) ?? NSApp.mainWindow
     }
@@ -320,7 +323,6 @@ struct CaptionView: View {
                 station.applyManagedResources(downloads.sourceURL, activate: true)
             }
         }
-        .sheet(isPresented: $showingWeb) { WebCompanionView(web: model.web) }
     }
 
     private var masthead: some View {
@@ -403,16 +405,22 @@ struct CaptionView: View {
     }
 
     private func captionStage(_ lines: ArraySlice<CaptionLine>, showingSong: Bool) -> some View {
-        return ViewThatFits(in: .vertical) {
-            if lines.count > 2 {
-                captionStack(lines, showingSong: showingSong)
-                    .fixedSize(horizontal: false, vertical: true)
+        Group {
+            if needsResources {
+                resourceGuide
+            } else {
+                ViewThatFits(in: .vertical) {
+                    if lines.count > 2 {
+                        captionStack(lines, showingSong: showingSong)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if lines.count > 1 {
+                        captionStack(lines.prefix(2), showingSong: showingSong)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    captionStack(lines.prefix(1), showingSong: showingSong)
+                }
             }
-            if lines.count > 1 {
-                captionStack(lines.prefix(2), showingSong: showingSong)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            captionStack(lines.prefix(1), showingSong: showingSong)
         }
         .frame(maxWidth: fullScreen ? 1340 : .infinity, alignment: .leading)
         .padding(.horizontal, fullScreen ? 30 : 24)
@@ -420,6 +428,39 @@ struct CaptionView: View {
         .frame(maxWidth: .infinity, minHeight: 120, maxHeight: .infinity)
         .background(slate, in: RoundedRectangle(cornerRadius: fullScreen ? 0 : 15))
         .accessibilityIdentifier("caption-stage")
+    }
+
+    private var resourceGuide: some View {
+        let installed = downloads.hasInstalledResources
+        return VStack(alignment: .leading, spacing: 12) {
+            Image(systemName: "tray.and.arrow.down")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(mint)
+                .accessibilityHidden(true)
+            Text(ui(installed ? "onboarding.enableTitle" : "onboarding.downloadTitle"))
+                .font(.title.bold())
+                .foregroundStyle(.white)
+                .accessibilityAddTraits(.isHeader)
+            Text(ui(installed ? "onboarding.enableDetail" : "onboarding.downloadDetail"))
+                .font(.body)
+                .foregroundStyle(soft)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 430, alignment: .leading)
+            HStack(spacing: 10) {
+                Button(ui("onboarding.chooseResources")) { showingResources = true }
+                    .buttonStyle(.borderedProminent)
+                    .tint(green)
+                Button(ui("playback.demo")) { station.playExample() }
+                    .buttonStyle(.bordered)
+                    .tint(.white)
+            }
+            .controlSize(.large)
+            .padding(.top, 4)
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("resource-onboarding")
     }
 
     private func captionStack(_ lines: ArraySlice<CaptionLine>, showingSong: Bool) -> some View {
@@ -472,11 +513,13 @@ struct CaptionView: View {
                 .background(tint.opacity(0.11), in: Capsule())
                 .layoutPriority(1)
                 .accessibilityIdentifier("recognition-status")
-            Text(display.detail)
-                .font(.system(size: fullScreen ? 13 : 11))
-                .foregroundStyle(secondaryInk)
-                .lineLimit(1)
-                .help(display.detail)
+            if !needsResources || display.warning {
+                Text(display.detail)
+                    .font(.system(size: fullScreen ? 13 : 11))
+                    .foregroundStyle(secondaryInk)
+                    .lineLimit(1)
+                    .help(display.detail)
+            }
             Spacer(minLength: 7)
             if let radio = model.radioMatch {
                 HStack(spacing: 8) {
@@ -528,7 +571,11 @@ struct CaptionView: View {
 
     private var controls: some View {
         HStack(spacing: 9) {
-            Button { showingWeb = true } label: { Label(ui("web.button"), systemImage: "globe") }
+            Button { showingWeb.toggle() } label: { Label(ui("web.button"), systemImage: "globe") }
+                .popover(isPresented: $showingWeb, arrowEdge: .bottom) {
+                    WebCompanionView(web: model.web)
+                }
+                .onDisappear { showingWeb = false }
             Button { showingResources = true } label: {
                 Label(downloads.active ? ui("resource.working") : ui("resource.manage"), systemImage: "tray.and.arrow.down")
             }
