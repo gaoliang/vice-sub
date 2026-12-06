@@ -15,9 +15,13 @@ struct ResourceRelease: Decodable, Identifiable {
     let workingBytes: Int64
     let releaseURL: URL
     let baseURL: URL
+    let mirrorBaseURLs: [URL]?
     let pack: Archive
 
     var title: String { ui("resource." + id) }
+    var downloadURLs: [URL] {
+        ([baseURL] + (mirrorBaseURLs ?? [])).map { $0.appendingPathComponent(pack.filename) }
+    }
 
     var downloadSize: String {
         ByteCountFormatter.string(fromByteCount: pack.bytes, countStyle: .file)
@@ -47,7 +51,8 @@ final class ResourceDownloads: NSObject, ObservableObject, URLSessionDownloadDel
     @Published private var disabledIDs: Set<String>
 
     private var task: URLSessionDownloadTask?
-    private var transferFailure: String?
+    private var downloadSource = 0
+    private var transferFailure: (message: String, retryable: Bool)?
     private var installer: Process?
     private var output = Data()
     private lazy var session = URLSession(configuration: .default, delegate: self, delegateQueue: .main)
@@ -166,6 +171,7 @@ final class ResourceDownloads: NSObject, ObservableObject, URLSessionDownloadDel
 
     func start(_ release: ResourceRelease) {
         guard !active, !installed(release) else { return }
+        if currentID != release.id || phase != .paused { downloadSource = 0 }
         currentID = release.id
         progress = 0
         message = ""
@@ -185,24 +191,37 @@ final class ResourceDownloads: NSObject, ObservableObject, URLSessionDownloadDel
                 prepare(release)
                 return
             }
-            phase = .downloading
-            message = ui("resource.downloading")
-            if let resume = try? Data(contentsOf: resumeURL(release)) {
-                task = session.downloadTask(withResumeData: resume)
-            } else {
-                task = session.downloadTask(with: release.baseURL.appendingPathComponent(release.pack.filename))
-            }
-            task?.resume()
+            download(release)
         } catch {
             fail(error.localizedDescription)
         }
+    }
+
+    private func download(_ release: ResourceRelease) {
+        progress = 0
+        transferFailure = nil
+        phase = .downloading
+        message = ui(downloadSource == 0 ? "resource.downloading" : "resource.downloadingMirror")
+        if let resume = try? Data(contentsOf: resumeURL(release, source: downloadSource)) {
+            task = session.downloadTask(withResumeData: resume)
+        } else {
+            task = session.downloadTask(with: release.downloadURLs[downloadSource])
+        }
+        task?.resume()
+    }
+
+    private func tryMirror(_ release: ResourceRelease) -> Bool {
+        guard downloadSource + 1 < release.downloadURLs.count else { return false }
+        downloadSource += 1
+        download(release)
+        return true
     }
 
     func pause() {
         guard phase == .downloading, let task, let current else { return }
         self.task = nil
         message = ui("resource.pausing")
-        let saved = resumeURL(current)
+        let saved = resumeURL(current, source: downloadSource)
         task.cancel { [weak self] resume in
             if let resume { try? resume.write(to: saved, options: .atomic) }
             DispatchQueue.main.async {
@@ -217,8 +236,8 @@ final class ResourceDownloads: NSObject, ObservableObject, URLSessionDownloadDel
             .appendingPathComponent(release.pack.filename)
     }
 
-    private func resumeURL(_ release: ResourceRelease) -> URL {
-        archiveURL(release).appendingPathExtension("resume")
+    private func resumeURL(_ release: ResourceRelease, source: Int) -> URL {
+        archiveURL(release).appendingPathExtension(source == 0 ? "resume" : "mirror-\(source).resume")
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
@@ -232,12 +251,12 @@ final class ResourceDownloads: NSObject, ObservableObject, URLSessionDownloadDel
         guard downloadTask === task, let current else { return }
         do {
             if let response = downloadTask.response as? HTTPURLResponse, !(200..<300).contains(response.statusCode) {
-                transferFailure = ui("resource.httpError", response.statusCode)
+                transferFailure = (ui("resource.httpError", response.statusCode), true)
                 return
             }
             let values = try location.resourceValues(forKeys: [.fileSizeKey])
             guard Int64(values.fileSize ?? 0) == current.pack.bytes else {
-                transferFailure = ui("resource.incomplete")
+                transferFailure = (ui("resource.incomplete"), true)
                 return
             }
             let destination = archiveURL(current)
@@ -247,24 +266,28 @@ final class ResourceDownloads: NSObject, ObservableObject, URLSessionDownloadDel
                 try FileManager.default.moveItem(at: location, to: destination)
             }
         } catch {
-            transferFailure = error.localizedDescription
+            transferFailure = (error.localizedDescription, false)
         }
     }
 
     func urlSession(_ session: URLSession, task finished: URLSessionTask, didCompleteWithError error: Error?) {
         guard finished === task, let current else { return }
         task = nil
-        let saved = resumeURL(current)
+        let saved = resumeURL(current, source: downloadSource)
         if let error = error as NSError? {
             if let resume = error.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
                 try? resume.write(to: saved, options: .atomic)
             } else {
                 try? FileManager.default.removeItem(at: saved)
             }
-            fail(error.localizedDescription)
+            if !tryMirror(current) { fail(error.localizedDescription) }
         } else {
             try? FileManager.default.removeItem(at: saved)
-            if let transferFailure { fail(transferFailure) } else { prepare(current) }
+            if let failure = transferFailure {
+                if !failure.retryable || !tryMirror(current) { fail(failure.message) }
+            } else {
+                prepare(current)
+            }
         }
     }
 
@@ -309,6 +332,9 @@ final class ResourceDownloads: NSObject, ObservableObject, URLSessionDownloadDel
             installer = nil
             guard installed(release) else { fail(ui("resource.installInterrupted")); return }
             try? FileManager.default.removeItem(at: archiveURL(release))
+            for source in release.downloadURLs.indices {
+                try? FileManager.default.removeItem(at: resumeURL(release, source: source))
+            }
             _ = setEnabled(true, for: release)
             phase = .idle
             currentID = nil
@@ -324,7 +350,12 @@ final class ResourceDownloads: NSObject, ObservableObject, URLSessionDownloadDel
             case "verifying": message = ui("resource.verifying")
             case "extracting": message = ui("resource.extracting")
             case "preparing": message = ui("resource.preparing")
-            case "invalid_archive": try? FileManager.default.removeItem(at: archiveURL(release))
+            case "invalid_archive":
+                try? FileManager.default.removeItem(at: archiveURL(release))
+                if tryMirror(release) {
+                    installer = nil
+                    return
+                }
             case "error":
                 installer = nil
                 fail(json["message"] ?? ui("resource.installFailure"))

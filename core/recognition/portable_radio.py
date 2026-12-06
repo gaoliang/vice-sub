@@ -2,11 +2,9 @@
 
 import json
 from pathlib import Path
-import shutil
 from tempfile import TemporaryDirectory
-from urllib.parse import urljoin
-from urllib.request import urlopen
 
+from download_resources import download_archive
 from install_resources import install
 
 
@@ -27,10 +25,7 @@ def install_radio(directory):
     directory.mkdir(parents=True, exist_ok=True)
     release = radio_release()
     with TemporaryDirectory(prefix="radio-download-", dir=directory) as temporary:
-        filename = release["pack"]["filename"]
-        url = urljoin(release["baseURL"], filename)
-        with urlopen(url, timeout=30) as response, (Path(temporary) / filename).open("wb") as archive:
-            shutil.copyfileobj(response, archive, length=1024 * 1024)
+        download_archive(release, Path(temporary))
         install(Path(temporary), directory, "radio")
     return str(radio_path(directory))
 

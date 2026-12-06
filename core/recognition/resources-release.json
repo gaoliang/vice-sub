@@ -9,6 +9,7 @@
       "workingBytes": 350000000,
       "releaseURL": "https://github.com/liusihang/GTAVI-Radio-ZH/releases/tag/2026-12-03-r3",
       "baseURL": "https://github.com/liusihang/GTAVI-Radio-ZH/releases/download/2026-12-03-r3/",
+      "mirrorBaseURLs": ["https://github.com/gaoliang/vice-sub/releases/download/resource-backup-2026.12.06/"],
       "icon": "radio",
       "pack": {
         "id": "Radio",
@@ -30,6 +31,7 @@
       "workingBytes": 180000000,
       "releaseURL": "https://github.com/liusihang/Veyra-LocalizationPlus/releases/tag/localizationplus-db-2026.12.06",
       "baseURL": "https://github.com/liusihang/Veyra-LocalizationPlus/releases/download/localizationplus-db-2026.12.06/",
+      "mirrorBaseURLs": ["https://github.com/gaoliang/vice-sub/releases/download/resource-backup-2026.12.06/"],
       "pack": {
         "id": "Music",
         "title": "歌曲与歌词",
@@ -49,6 +51,7 @@
       "workingBytes": 210000000,
       "releaseURL": "https://github.com/liusihang/Veyra-LocalizationPlus/releases/tag/localizationplus-db-2026.12.06",
       "baseURL": "https://github.com/liusihang/Veyra-LocalizationPlus/releases/download/localizationplus-db-2026.12.06/",
+      "mirrorBaseURLs": ["https://github.com/gaoliang/vice-sub/releases/download/resource-backup-2026.12.06/"],
       "pack": {
         "id": "NPC",
         "title": "路人对白",
@@ -68,6 +71,7 @@
       "workingBytes": 8589934592,
       "releaseURL": "https://github.com/liusihang/Veyra-LocalizationPlus/releases/tag/localizationplus-db-2026.12.06",
       "baseURL": "https://github.com/liusihang/Veyra-LocalizationPlus/releases/download/localizationplus-db-2026.12.06/",
+      "mirrorBaseURLs": ["https://github.com/gaoliang/vice-sub/releases/download/resource-backup-2026.12.06/"],
       "pack": {
         "id": "Police",
         "title": "警用电台",

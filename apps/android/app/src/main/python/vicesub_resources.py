@@ -9,11 +9,10 @@ from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
-from urllib.parse import urljoin
-from urllib.request import urlopen
 import warnings
 
 from bridge import RecognitionPresentation, normalize_snapshot, resource_status
+from download_resources import download_archive
 from install_resources import install
 from radio_tuning import radio_config
 
@@ -58,10 +57,7 @@ def download(directory, resource_id, language="en"):
         space = f"{required / 10**6:.0f} MB"
         raise OSError(text(f"About {space} of free space is required.", f"需要约 {space} 可用空间。"))
     with TemporaryDirectory(prefix=f"{resource_id}-download-", dir=root) as temporary:
-        filename = archive["filename"]
-        url = urljoin(release["baseURL"], filename)
-        with urlopen(url, timeout=30) as response, (Path(temporary) / filename).open("wb") as output:
-            shutil.copyfileobj(response, output, length=1024 * 1024)
+        download_archive(release, Path(temporary))
         install(Path(temporary), root, resource_id)
 
 

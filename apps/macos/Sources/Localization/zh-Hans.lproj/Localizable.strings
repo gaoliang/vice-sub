@@ -92,6 +92,7 @@
 "resource.missingConfig" = "缺少%@的识别配置。";
 "resource.spaceRequired" = "需要约 %@ 可用空间。";
 "resource.downloading" = "正在下载";
+"resource.downloadingMirror" = "正在从 ViceSub GitHub 备用地址下载";
 "resource.pausing" = "正在暂停";
 "resource.paused" = "已暂停";
 "resource.httpError" = "服务器返回 %ld。请稍后重试。";

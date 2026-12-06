@@ -92,6 +92,7 @@
 "resource.missingConfig" = "Recognition settings are missing for %@.";
 "resource.spaceRequired" = "About %@ of free space is required.";
 "resource.downloading" = "Downloading";
+"resource.downloadingMirror" = "Downloading from the ViceSub GitHub mirror";
 "resource.pausing" = "Pausing";
 "resource.paused" = "Paused";
 "resource.httpError" = "The server returned HTTP %ld. Try again shortly.";
